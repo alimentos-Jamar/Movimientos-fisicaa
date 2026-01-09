@@ -1,0 +1,2143 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de Física - MRU, MRUV, MCU, MCUV</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+    :root {
+        --primary-blue: #2563eb;
+        --secondary-blue: #1d4ed8;
+        --accent-purple: #7c3aed;
+        --accent-pink: #ec4899;
+        --accent-green: #10b981;
+        --light-bg: #f8fafc;
+        --card-bg: #ffffff;
+        --text-dark: #1e293b;
+        --text-light: #64748b;
+        --success: #059669;
+        --warning: #f59e0b;
+        --danger: #dc2626;
+        --shadow: rgba(0, 0, 0, 0.08);
+    }
+    
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+    
+    body {
+        background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
+        color: var(--text-dark);
+        min-height: 100vh;
+        padding: 20px;
+    }
+    
+    .container {
+        max-width: 1400px;
+        margin: 0 auto;
+    }
+    
+    /* Header */
+    header {
+        text-align: center;
+        margin-bottom: 30px;
+        padding: 30px;
+        background: linear-gradient(135deg, var(--primary-blue), var(--accent-purple));
+        border-radius: 16px;
+        color: white;
+        box-shadow: 0 8px 32px rgba(37, 99, 235, 0.2);
+    }
+    
+    h1 {
+        font-size: 2.5rem;
+        margin-bottom: 10px;
+    }
+    
+    .subtitle {
+        font-size: 1.1rem;
+        opacity: 0.9;
+        max-width: 800px;
+        margin: 0 auto;
+    }
+    
+    /* Tabs */
+    .tabs-container {
+        background: var(--card-bg);
+        border-radius: 16px;
+        padding: 15px;
+        margin-bottom: 30px;
+        box-shadow: 0 4px 20px var(--shadow);
+    }
+    
+    .tabs {
+        display: flex;
+        gap: 10px;
+        overflow-x: auto;
+        padding: 5px;
+    }
+    
+    .tab {
+        padding: 14px 24px;
+        border-radius: 12px;
+        background: var(--light-bg);
+        cursor: pointer;
+        font-weight: 600;
+        transition: all 0.3s;
+        color: var(--text-dark);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        white-space: nowrap;
+        border: 2px solid transparent;
+    }
+    
+    .tab:hover {
+        transform: translateY(-2px);
+        border-color: var(--primary-blue);
+    }
+    
+    .tab.active {
+        background: linear-gradient(135deg, var(--primary-blue), var(--secondary-blue));
+        color: white;
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+    }
+    
+    .tab-icon {
+        font-size: 1.2rem;
+    }
+    
+    /* Sections */
+    .section {
+        display: none;
+        background: var(--card-bg);
+        padding: 30px;
+        border-radius: 16px;
+        box-shadow: 0 8px 32px var(--shadow);
+        margin-bottom: 30px;
+        animation: fadeIn 0.3s ease-out;
+    }
+    
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(8px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .section.active {
+        display: block;
+    }
+    
+    .section-header {
+        margin-bottom: 25px;
+        padding-bottom: 15px;
+        border-bottom: 2px solid var(--light-bg);
+    }
+    
+    h2 {
+        color: var(--primary-blue);
+        font-size: 1.8rem;
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    
+    .formula-card {
+        background: var(--light-bg);
+        padding: 12px 20px;
+        border-radius: 10px;
+        border-left: 4px solid var(--accent-purple);
+    }
+    
+    .formula {
+        color: var(--accent-purple);
+        font-family: 'Consolas', monospace;
+        font-weight: bold;
+        font-size: 1.1rem;
+    }
+    
+    /* Input Section */
+    .input-section {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 20px;
+        margin-bottom: 25px;
+    }
+    
+    .input-group {
+        display: flex;
+        flex-direction: column;
+    }
+    
+    .input-group label {
+        font-weight: 600;
+        margin-bottom: 8px;
+        color: var(--text-dark);
+        display: flex;
+        justify-content: space-between;
+    }
+    
+    .unit {
+        color: var(--accent-pink);
+        font-weight: bold;
+        font-size: 0.85rem;
+        background: rgba(236, 72, 153, 0.1);
+        padding: 2px 8px;
+        border-radius: 12px;
+    }
+    
+    .input-group input {
+        padding: 12px;
+        border-radius: 8px;
+        border: 2px solid #e2e8f0;
+        font-size: 1rem;
+        transition: all 0.3s;
+    }
+    
+    .input-group input:focus {
+        outline: none;
+        border-color: var(--primary-blue);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+    
+    /* Buttons */
+    .buttons {
+        display: flex;
+        gap: 15px;
+        margin-bottom: 25px;
+        flex-wrap: wrap;
+    }
+    
+    .btn {
+        padding: 14px 24px;
+        border-radius: 8px;
+        border: none;
+        font-weight: 600;
+        font-size: 1rem;
+        cursor: pointer;
+        transition: all 0.3s;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 160px;
+    }
+    
+    .btn-primary {
+        background: linear-gradient(135deg, var(--primary-blue), var(--secondary-blue));
+        color: white;
+    }
+    
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(37, 99, 235, 0.2);
+    }
+    
+    .btn-secondary {
+        background: linear-gradient(135deg, var(--accent-green), #059669);
+        color: white;
+    }
+    
+    .btn-secondary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(16, 185, 129, 0.2);
+    }
+    
+    .btn-danger {
+        background: linear-gradient(135deg, var(--danger), #b91c1c);
+        color: white;
+    }
+    
+    .btn-danger:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(220, 38, 38, 0.2);
+    }
+    
+    /* Results */
+    .results-container {
+        background: var(--light-bg);
+        border-radius: 12px;
+        padding: 25px;
+        margin-bottom: 30px;
+        border-left: 6px solid var(--primary-blue);
+    }
+    
+    .results-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 20px;
+    }
+    
+    .results-header h3 {
+        color: var(--primary-blue);
+        font-size: 1.4rem;
+    }
+    
+    .results-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 15px;
+    }
+    
+    .result-card {
+        background: white;
+        padding: 15px;
+        border-radius: 10px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        border-top: 4px solid var(--accent-green);
+    }
+    
+    .result-label {
+        font-weight: 600;
+        color: var(--text-light);
+        margin-bottom: 8px;
+        font-size: 0.9rem;
+    }
+    
+    .result-value {
+        font-weight: 700;
+        color: var(--primary-blue);
+        font-size: 1.5rem;
+    }
+    
+    .result-unit {
+        color: var(--accent-pink);
+        font-weight: 600;
+        margin-left: 4px;
+        font-size: 0.9rem;
+    }
+    
+    /* Visualization */
+    .visualization-container {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 30px;
+        margin-bottom: 30px;
+    }
+    
+    @media (min-width: 992px) {
+        .visualization-container {
+            grid-template-columns: 1fr 1fr;
+        }
+    }
+    
+    .animation-panel, .graph-panel {
+        background: white;
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+    }
+    
+    .panel-title {
+        font-size: 1.2rem;
+        color: var(--primary-blue);
+        margin-bottom: 15px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    
+    /* MRU Animation - Carrito mejorado */
+    .animation-area {
+        height: 140px;
+        background: #f8fafc;
+        border-radius: 10px;
+        position: relative;
+        margin: 20px 0;
+        border: 2px solid #e2e8f0;
+        overflow: hidden;
+    }
+    
+    .road {
+        position: absolute;
+        bottom: 40px;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: #94a3b8;
+    }
+    
+    .road-markers {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 100%;
+    }
+    
+    .road-marker {
+        position: absolute;
+        width: 20px;
+        height: 4px;
+        background: white;
+        top: 38px;
+    }
+    
+    /* Carrito MRU mejorado */
+    .car {
+        position: absolute;
+        bottom: 30px;
+        left: 30px;
+        transition: left 0.05s linear;
+        z-index: 10;
+    }
+    
+    .car-body {
+        width: 80px;
+        height: 30px;
+        background: linear-gradient(135deg, #ef4444, #dc2626);
+        border-radius: 8px 8px 0 0;
+        position: relative;
+    }
+    
+    .car-top {
+        width: 60px;
+        height: 20px;
+        background: linear-gradient(135deg, #ef4444, #b91c1c);
+        border-radius: 6px 6px 0 0;
+        position: absolute;
+        top: -20px;
+        left: 10px;
+    }
+    
+    .car-window {
+        width: 50px;
+        height: 12px;
+        background: #93c5fd;
+        border-radius: 4px;
+        position: absolute;
+        top: -18px;
+        left: 15px;
+    }
+    
+    .car-wheel {
+        width: 20px;
+        height: 20px;
+        background: #1e293b;
+        border-radius: 50%;
+        position: absolute;
+        bottom: -10px;
+    }
+    
+    .car-wheel.front {
+        left: 10px;
+    }
+    
+    .car-wheel.back {
+        right: 10px;
+    }
+    
+    .car-wheel::after {
+        content: "";
+        position: absolute;
+        width: 6px;
+        height: 6px;
+        background: #64748b;
+        border-radius: 50%;
+        top: 7px;
+        left: 7px;
+    }
+    
+    /* Cohete MRUV mejorado */
+    .rocket {
+        position: absolute;
+        bottom: 40px;
+        left: 30px;
+        transition: left 0.05s linear;
+        z-index: 10;
+    }
+    
+    .rocket-body {
+        width: 50px;
+        height: 100px;
+        background: linear-gradient(to bottom, var(--primary-blue), var(--accent-purple));
+        border-radius: 10px 10px 0 0;
+        position: relative;
+    }
+    
+    .rocket-top {
+        width: 0;
+        height: 0;
+        border-left: 25px solid transparent;
+        border-right: 25px solid transparent;
+        border-bottom: 30px solid var(--primary-blue);
+        position: absolute;
+        top: -30px;
+    }
+    
+    .rocket-window {
+        width: 30px;
+        height: 30px;
+        background: #93c5fd;
+        border-radius: 50%;
+        position: absolute;
+        top: 20px;
+        left: 10px;
+    }
+    
+    .rocket-flame {
+        position: absolute;
+        bottom: -40px;
+        left: 10px;
+        width: 30px;
+        height: 40px;
+        background: linear-gradient(to bottom, #f59e0b, #dc2626);
+        border-radius: 0 0 15px 15px;
+        animation: flameAnimation 0.3s infinite alternate;
+    }
+    
+    @keyframes flameAnimation {
+        from { height: 40px; opacity: 1; }
+        to { height: 50px; opacity: 0.8; }
+    }
+    
+    /* MCU Animation mejorada */
+    .circular-area {
+        width: 250px;
+        height: 250px;
+        margin: 20px auto;
+        position: relative;
+    }
+    
+    .circular-orbit {
+        width: 100%;
+        height: 100%;
+        border: 2px dashed var(--accent-green);
+        border-radius: 50%;
+        position: relative;
+    }
+    
+    .planet {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        transition: all 0.05s linear;
+        z-index: 10;
+    }
+    
+    .planet-body {
+        width: 40px;
+        height: 40px;
+        background: linear-gradient(135deg, var(--warning), var(--accent-pink));
+        border-radius: 50%;
+        position: relative;
+        box-shadow: 0 0 20px rgba(245, 158, 11, 0.3);
+    }
+    
+    .planet-details {
+        position: absolute;
+        width: 10px;
+        height: 10px;
+        background: rgba(255, 255, 255, 0.3);
+        border-radius: 50%;
+    }
+    
+    .planet-details:nth-child(1) {
+        top: 8px;
+        left: 8px;
+    }
+    
+    .planet-details:nth-child(2) {
+        top: 8px;
+        right: 8px;
+    }
+    
+    .planet-details:nth-child(3) {
+        bottom: 8px;
+        left: 8px;
+    }
+    
+    /* MCUV Animation */
+    .satellite {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        transition: all 0.05s linear;
+        z-index: 10;
+    }
+    
+    .satellite-body {
+        width: 30px;
+        height: 30px;
+        background: linear-gradient(135deg, var(--accent-purple), var(--primary-blue));
+        border-radius: 50%;
+        position: relative;
+    }
+    
+    .satellite-panel {
+        width: 20px;
+        height: 8px;
+        background: #fbbf24;
+        position: absolute;
+        top: 5px;
+        left: 5px;
+        border-radius: 2px;
+    }
+    
+    /* Gráficos */
+    .graph-container {
+        height: 280px;
+        margin-top: 10px;
+        position: relative;
+    }
+    
+    .coordinates-info {
+        display: flex;
+        gap: 12px;
+        margin-top: 15px;
+        flex-wrap: wrap;
+    }
+    
+    .coordinate {
+        background: var(--light-bg);
+        padding: 8px 12px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.85rem;
+    }
+    
+    .coord-color {
+        width: 12px;
+        height: 12px;
+        border-radius: 2px;
+    }
+    
+    .coord-color.blue {
+        background: var(--primary-blue);
+    }
+    
+    .coord-color.green {
+        background: var(--success);
+    }
+    
+    .coord-color.orange {
+        background: var(--warning);
+    }
+    
+    .coord-color.pink {
+        background: var(--accent-pink);
+    }
+    
+    /* Footer */
+    footer {
+        text-align: center;
+        margin-top: 40px;
+        padding: 20px;
+        color: var(--text-light);
+        font-size: 0.85rem;
+        border-top: 1px solid #e2e8f0;
+    }
+    
+    .footer-links {
+        display: flex;
+        justify-content: center;
+        gap: 20px;
+        margin-top: 15px;
+        flex-wrap: wrap;
+    }
+    
+    .footer-link {
+        color: var(--primary-blue);
+        text-decoration: none;
+        font-weight: 600;
+        transition: color 0.3s;
+    }
+    
+    .footer-link:hover {
+        color: var(--accent-pink);
+        text-decoration: underline;
+    }
+    
+    /* Responsive */
+    @media (max-width: 768px) {
+        .tabs {
+            flex-direction: column;
+        }
+        
+        .tab {
+            justify-content: center;
+        }
+        
+        .input-section {
+            grid-template-columns: 1fr;
+        }
+        
+        .buttons {
+            flex-direction: column;
+        }
+        
+        .btn {
+            min-width: 100%;
+        }
+        
+        h1 {
+            font-size: 2rem;
+        }
+        
+        h2 {
+            font-size: 1.5rem;
+        }
+        
+        .results-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .circular-area {
+            width: 200px;
+            height: 200px;
+        }
+    }
+</style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🚀 Simulador de Física</h1>
+            <p class="subtitle">Simula MRU, MRUV, MCU y MCUV con gráficos y animaciones precisas</p>
+        </header>
+        
+        <div class="tabs-container">
+            <div class="tabs">
+                <div class="tab active" onclick="showSection('mru')">
+                    <span class="tab-icon">→</span> MRU
+                </div>
+                <div class="tab" onclick="showSection('mruv')">
+                    <span class="tab-icon">↗</span> MRUV
+                </div>
+                <div class="tab" onclick="showSection('mcu')">
+                    <span class="tab-icon">↻</span> MCU
+                </div>
+                <div class="tab" onclick="showSection('mcuv')">
+                    <span class="tab-icon">↷</span> MCUV
+                </div>
+            </div>
+        </div>
+        
+        <!-- Sección MRU -->
+        <div id="mru" class="section active">
+            <div class="section-header">
+                <h2><span>🚗</span> Movimiento Rectilíneo Uniforme</h2>
+                <div class="formula-card">
+                    <p class="formula">d = v × t (Distancia = Velocidad × Tiempo)</p>
+                </div>
+            </div>
+            
+            <div class="input-section">
+                <div class="input-group">
+                    <label>Velocidad (v) <span class="unit">m/s</span></label>
+                    <input type="number" id="v_mru" placeholder="Ej: 5" step="0.1" min="0">
+                </div>
+                <div class="input-group">
+                    <label>Distancia (d) <span class="unit">m</span></label>
+                    <input type="number" id="d_mru" placeholder="Ej: 50" step="0.1" min="0">
+                </div>
+                <div class="input-group">
+                    <label>Tiempo (t) <span class="unit">s</span></label>
+                    <input type="number" id="t_mru" placeholder="Ej: 10" step="0.1" min="0">
+                </div>
+            </div>
+            
+            <div class="buttons">
+                <button class="btn btn-primary" onclick="calculateMRU()">
+                    <span>📊</span> Calcular
+                </button>
+                <button class="btn btn-secondary" onclick="animateMRU()">
+                    <span>▶️</span> Animación
+                </button>
+                <button class="btn btn-danger" onclick="clearMRU()">
+                    <span>🗑️</span> Limpiar
+                </button>
+            </div>
+            
+            <div class="results-container">
+                <div class="results-header">
+                    <h3><span>📈</span> Resultados del MRU</h3>
+                </div>
+                <div class="results-grid">
+                    <div class="result-card">
+                        <div class="result-label">Velocidad</div>
+                        <div class="result-value" id="res_v_mru">0.00<span class="result-unit"> m/s</span></div>
+                    </div>
+                    <div class="result-card">
+                        <div class="result-label">Distancia</div>
+                        <div class="result-value" id="res_d_mru">0.00<span class="result-unit"> m</span></div>
+                    </div>
+                    <div class="result-card">
+                        <div class="result-label">Tiempo</div>
+                        <div class="result-value" id="res_t_mru">0.00<span class="result-unit"> s</span></div>
+                    </div>
+                    <div class="result-card">
+                        <div class="result-label">Estado</div>
+                        <div class="result-value" id="res_state_mru">-</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="visualization-container">
+                <div class="animation-panel">
+                    <div class="panel-title">
+                        <span>🎬</span> Animación MRU
+                    </div>
+                    <p>Carrito moviéndose a velocidad constante:</p>
+                    <div class="animation-area" id="mru-animation-area">
+                        <div class="road"></div>
+                        <div class="road-markers" id="mru-road-markers"></div>
+                        <div class="car" id="obj_mru">
+                            <div class="car-body">
+                                <div class="car-top">
+                                    <div class="car-window"></div>
+                                </div>
+                                <div class="car-wheel front"></div>
+                                <div class="car-wheel back"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="coordinates-info">
+                        <div class="coordinate">
+                            <div class="coord-color blue"></div>
+                            <span>Posición: <strong id="pos_current_mru">0 m</strong></span>
+                        </div>
+                        <div class="coordinate">
+                            <div class="coord-color green"></div>
+                            <span>Velocidad: <strong id="vel_current_mru">0 m/s</strong></span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="graph-panel">
+                    <div class="panel-title">
+                        <span>📐</span> Gráficos MRU
+                    </div>
+                    <p>Relación distancia-tiempo y velocidad-tiempo:</p>
+                    <div class="graph-container">
+                        <canvas id="mruChart"></canvas>
+                    </div>
+                    <div class="coordinates-info">
+                        <div class="coordinate">
+                            <div class="coord-color blue"></div>
+                            <span>Distancia vs Tiempo</span>
+                        </div>
+                        <div class="coordinate">
+                            <div class="coord-color green"></div>
+                            <span>Velocidad vs Tiempo</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Sección MRUV -->
+        <div id="mruv" class="section">
+            <div class="section-header">
+                <h2><span>🚀</span> Movimiento Rectilíneo Uniformemente Variado</h2>
+                <div class="formula-card">
+                    <p class="formula">v = v₀ + a·t | d = v₀·t + ½·a·t²</p>
+                </div>
+            </div>
+            
+            <div class="input-section">
+                <div class="input-group">
+                    <label>Velocidad inicial (v₀) <span class="unit">m/s</span></label>
+                    <input type="number" id="v0_mruv" placeholder="Ej: 0" step="0.1">
+                </div>
+                <div class="input-group">
+                    <label>Velocidad final (v) <span class="unit">m/s</span></label>
+                    <input type="number" id="v_mruv" placeholder="Ej: 20" step="0.1" min="0">
+                </div>
+                <div class="input-group">
+                    <label>Aceleración (a) <span class="unit">m/s²</span></label>
+                    <input type="number" id="a_mruv" placeholder="Ej: 2" step="0.1">
+                </div>
+                <div class="input-group">
+                    <label>Tiempo (t) <span class="unit">s</span></label>
+                    <input type="number" id="t_mruv" placeholder="Ej: 10" step="0.1" min="0">
+                </div>
+                <div class="input-group">
+                    <label>Distancia (d) <span class="unit">m</span></label>
+                    <input type="number" id="d_mruv" placeholder="Ej: 100" step="0.1" min="0">
+                </div>
+            </div>
+            
+            <div class="buttons">
+                <button class="btn btn-primary" onclick="calculateMRUV()">
+                    <span>📊</span> Calcular
+                </button>
+                <button class="btn btn-secondary" onclick="animateMRUV()">
+                    <span>▶️</span> Animación
+                </button>
+                <button class="btn btn-danger" onclick="clearMRUV()">
+                    <span>🗑️</span> Limpiar
+                </button>
+            </div>
+            
+            <div class="results-container">
+                <div class="results-header">
+                    <h3><span>📈</span> Resultados del MRUV</h3>
+                </div>
+                <div class="results-grid">
+                    <div class="result-card">
+                        <div class="result-label">Velocidad inicial</div>
+                        <div class="result-value" id="res_v0_mruv">0.00<span class="result-unit"> m/s</span></div>
+                    </div>
+                    <div class="result-card">
+                        <div class="result-label">Velocidad final</div>
+                        <div class="result-value" id="res_v_mruv">0.00<span class="result-unit"> m/s</span></div>
+                    </div>
+                    <div class="result-card">
+                        <div class="result-label">Aceleración</div>
+                        <div class="result-value" id="res_a_mruv">0.00<span class="result-unit"> m/s²</span></div>
+                    </div>
+                    <div class="result-card">
+                        <div class="result-label">Tiempo</div>
+                        <div class="result-value" id="res_t_mruv">0.00<span class="result-unit"> s</span></div>
+                    </div>
+                    <div class="result-card">
+                        <div class="result-label">Distancia</div>
+                        <div class="result-value" id="res_d_mruv">0.00<span class="result-unit"> m</span></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="visualization-container">
+                <div class="animation-panel">
+                    <div class="panel-title">
+                        <span>🎬</span> Animación MRUV
+                    </div>
+                    <p>Cohete con aceleración constante:</p>
+                    <div class="animation-area" id="mruv-animation-area">
+                        <div class="road"></div>
+                        <div class="road-markers" id="mruv-road-markers"></div>
+                        <div class="rocket" id="obj_mruv">
+                            <div class="rocket-body">
+                                <div class="rocket-top"></div>
+                                <div class="rocket-window"></div>
+                                <div class="rocket-flame"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="coordinates-info">
+                        <div class="coordinate">
+                            <div class="coord-color blue"></div>
+                            <span>Posición: <strong id="pos_current_mruv">0 m</strong></span>
+                        </div>
+                        <div class="coordinate">
+                            <div class="coord-color green"></div>
+                            <span>Velocidad: <strong id="vel_current_mruv">0 m/s</strong></span>
+                        </div>
+                        <div class="coordinate">
+                            <div class="coord-color orange"></div>
+                            <span>Aceleración: <strong id="acc_current_mruv">0 m/s²</strong></span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="graph-panel">
+                    <div class="panel-title">
+                        <span>📐</span> Gráficos MRUV
+                    </div>
+                    <p>Relación distancia-tiempo, velocidad-tiempo y aceleración-tiempo:</p>
+                    <div class="graph-container">
+                        <canvas id="mruvChart"></canvas>
+                    </div>
+                    <div class="coordinates-info">
+                        <div class="coordinate">
+                            <div class="coord-color blue"></div>
+                            <span>Distancia vs Tiempo</span>
+                        </div>
+                        <div class="coordinate">
+                            <div class="coord-color green"></div>
+                            <span>Velocidad vs Tiempo</span>
+                        </div>
+                        <div class="coordinate">
+                            <div class="coord-color orange"></div>
+                            <span>Aceleración vs Tiempo</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Sección MCU -->
+        <div id="mcu" class="section">
+            <div class="section-header">
+                <h2><span>🔄</span> Movimiento Circular Uniforme</h2>
+                <div class="formula-card">
+                    <p class="formula">ω = 2πf = 2π/T</p>
+                </div>
+            </div>
+            
+            <div class="input-section">
+                <div class="input-group">
+                    <label>Velocidad angular (ω) <span class="unit">rad/s</span></label>
+                    <input type="number" id="w_mcu" placeholder="Ej: 3.14" step="0.01" min="0">
+                </div>
+                <div class="input-group">
+                    <label>Período (T) <span class="unit">s</span></label>
+                    <input type="number" id="t_mcu" placeholder="Ej: 2" step="0.1" min="0">
+                </div>
+                <div class="input-group">
+                    <label>Frecuencia (f) <span class="unit">Hz</span></label>
+                    <input type="number" id="f_mcu" placeholder="Ej: 0.5" step="0.01" min="0">
+                </div>
+            </div>
+            
+            <div class="buttons">
+                <button class="btn btn-primary" onclick="calculateMCU()">
+                    <span>📊</span> Calcular
+                </button>
+                <button class="btn btn-secondary" onclick="animateMCU()">
+                    <span>▶️</span> Animación
+                </button>
+                <button class="btn btn-danger" onclick="clearMCU()">
+                    <span>🗑️</span> Limpiar
+                </button>
+            </div>
+            
+            <div class="results-container">
+                <div class="results-header">
+                    <h3><span>📈</span> Resultados del MCU</h3>
+                </div>
+                <div class="results-grid">
+                    <div class="result-card">
+                        <div class="result-label">Velocidad angular</div>
+                        <div class="result-value" id="res_w_mcu">0.00<span class="result-unit"> rad/s</span></div>
+                    </div>
+                    <div class="result-card">
+                        <div class="result-label">Período</div>
+                        <div class="result-value" id="res_t_mcu">0.00<span class="result-unit"> s</span></div>
+                    </div>
+                    <div class="result-card">
+                        <div class="result-label">Frecuencia</div>
+                        <div class="result-value" id="res_f_mcu">0.00<span class="result-unit"> Hz</span></div>
+                    </div>
+                    <div class="result-card">
+                        <div class="result-label">Radio</div>
+                        <div class="result-value">1.00<span class="result-unit"> m</span></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="visualization-container">
+                <div class="animation-panel">
+                    <div class="panel-title">
+                        <span>🎬</span> Animación MCU
+                    </div>
+                    <p>Planeta en órbita circular uniforme:</p>
+                    <div class="circular-area">
+                        <div class="circular-orbit">
+                            <div class="planet" id="p_mcu">
+                                <div class="planet-body">
+                                    <div class="planet-details"></div>
+                                    <div class="planet-details"></div>
+                                    <div class="planet-details"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="coordinates-info">
+                        <div class="coordinate">
+                            <div class="coord-color blue"></div>
+                            <span>Ángulo: <strong id="angle_current_mcu">0 rad</strong></span>
+                        </div>
+                        <div class="coordinate">
+                            <div class="coord-color green"></div>
+                            <span>Velocidad angular: <strong id="vel_current_mcu">0 rad/s</strong></span>
+                        </div>
+                        <div class="coordinate">
+                            <div class="coord-color pink"></div>
+                            <span>Posición (X,Y): <strong id="pos_current_mcu">(0,0)</strong></span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="graph-panel">
+                    <div class="panel-title">
+                        <span>📐</span> Gráficos MCU
+                    </div>
+                    <p>Relación ángulo-tiempo y velocidad angular-tiempo:</p>
+                    <div class="graph-container">
+                        <canvas id="mcuChart"></canvas>
+                    </div>
+                    <div class="coordinates-info">
+                        <div class="coordinate">
+                            <div class="coord-color blue"></div>
+                            <span>Ángulo vs Tiempo</span>
+                        </div>
+                        <div class="coordinate">
+                            <div class="coord-color green"></div>
+                            <span>Velocidad angular vs Tiempo</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Sección MCUV -->
+        <div id="mcuv" class="section">
+            <div class="section-header">
+                <h2><span>🛰️</span> Movimiento Circular Uniformemente Variado</h2>
+                <div class="formula-card">
+                    <p class="formula">ω = ω₀ + α·t | Δθ = ω₀·t + ½·α·t²</p>
+                </div>
+            </div>
+            
+            <div class="input-section">
+                <div class="input-group">
+                    <label>Velocidad angular inicial (ω₀) <span class="unit">rad/s</span></label>
+                    <input type="number" id="w0_mcuv" placeholder="Ej: 0" step="0.1">
+                </div>
+                <div class="input-group">
+                    <label>Velocidad angular final (ω) <span class="unit">rad/s</span></label>
+                    <input type="number" id="w_mcuv" placeholder="Ej: 10" step="0.1" min="0">
+                </div>
+                <div class="input-group">
+                    <label>Aceleración angular (α) <span class="unit">rad/s²</span></label>
+                    <input type="number" id="a_mcuv" placeholder="Ej: 2" step="0.1">
+                </div>
+                <div class="input-group">
+                    <label>Tiempo (t) <span class="unit">s</span></label>
+                    <input type="number" id="t_mcuv" placeholder="Ej: 5" step="0.1" min="0">
+                </div>
+            </div>
+            
+            <div class="buttons">
+                <button class="btn btn-primary" onclick="calculateMCUV()">
+                    <span>📊</span> Calcular
+                </button>
+                <button class="btn btn-secondary" onclick="animateMCUV()">
+                    <span>▶️</span> Animación
+                </button>
+                <button class="btn btn-danger" onclick="clearMCUV()">
+                    <span>🗑️</span> Limpiar
+                </button>
+            </div>
+            
+            <div class="results-container">
+                <div class="results-header">
+                    <h3><span>📈</span> Resultados del MCUV</h3>
+                </div>
+                <div class="results-grid">
+                    <div class="result-card">
+                        <div class="result-label">Velocidad angular inicial</div>
+                        <div class="result-value" id="res_w0_mcuv">0.00<span class="result-unit"> rad/s</span></div>
+                    </div>
+                    <div class="result-card">
+                        <div class="result-label">Velocidad angular final</div>
+                        <div class="result-value" id="res_w_mcuv">0.00<span class="result-unit"> rad/s</span></div>
+                    </div>
+                    <div class="result-card">
+                        <div class="result-label">Aceleración angular</div>
+                        <div class="result-value" id="res_a_mcuv">0.00<span class="result-unit"> rad/s²</span></div>
+                    </div>
+                    <div class="result-card">
+                        <div class="result-label">Tiempo</div>
+                        <div class="result-value" id="res_t_mcuv">0.00<span class="result-unit"> s</span></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="visualization-container">
+                <div class="animation-panel">
+                    <div class="panel-title">
+                        <span>🎬</span> Animación MCUV
+                    </div>
+                    <p>Satélite con aceleración angular constante:</p>
+                    <div class="circular-area">
+                        <div class="circular-orbit">
+                            <div class="satellite" id="p_mcuv">
+                                <div class="satellite-body">
+                                    <div class="satellite-panel"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="coordinates-info">
+                        <div class="coordinate">
+                            <div class="coord-color blue"></div>
+                            <span>Ángulo: <strong id="angle_current_mcuv">0 rad</strong></span>
+                        </div>
+                        <div class="coordinate">
+                            <div class="coord-color green"></div>
+                            <span>Velocidad angular: <strong id="vel_current_mcuv">0 rad/s</strong></span>
+                        </div>
+                        <div class="coordinate">
+                            <div class="coord-color orange"></div>
+                            <span>Aceleración angular: <strong id="acc_current_mcuv">0 rad/s²</strong></span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="graph-panel">
+                    <div class="panel-title">
+                        <span>📐</span> Gráficos MCUV
+                    </div>
+                    <p>Relación ángulo-tiempo, velocidad angular-tiempo y aceleración angular-tiempo:</p>
+                    <div class="graph-container">
+                        <canvas id="mcuvChart"></canvas>
+                    </div>
+                    <div class="coordinates-info">
+                        <div class="coordinate">
+                            <div class="coord-color blue"></div>
+                            <span>Ángulo vs Tiempo</span>
+                        </div>
+                        <div class="coordinate">
+                            <div class="coord-color green"></div>
+                            <span>Velocidad angular vs Tiempo</span>
+                        </div>
+                        <div class="coordinate">
+                            <div class="coord-color orange"></div>
+                            <span>Aceleración angular vs Tiempo</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>Simulador de Física • Desarrollado para fines educativos</p>
+            <div class="footer-links">
+                <a href="#" class="footer-link" onclick="showSection('mru')">MRU</a>
+                <a href="#" class="footer-link" onclick="showSection('mruv')">MRUV</a>
+                <a href="#" class="footer-link" onclick="showSection('mcu')">MCU</a>
+                <a href="#" class="footer-link" onclick="showSection('mcuv')">MCUV</a>
+                <a href="#" class="footer-link" onclick="resetAll()">Reiniciar Todo</a>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        // Variables globales para animaciones
+        let mruAnimation = null;
+        let mruvAnimation = null;
+        let mcuAnimation = null;
+        let mcuvAnimation = null;
+        let mruChart = null;
+        let mruvChart = null;
+        let mcuChart = null;
+        let mcuvChart = null;
+        
+        // Función para cambiar entre secciones
+        function showSection(id) {
+            // Ocultar todas las secciones
+            document.querySelectorAll('.section').forEach(s => {
+                s.classList.remove('active');
+            });
+            
+            // Desactivar todas las pestañas
+            document.querySelectorAll('.tab').forEach(t => {
+                t.classList.remove('active');
+            });
+            
+            // Mostrar la sección seleccionada
+            document.getElementById(id).classList.add('active');
+            
+            // Activar la pestaña correspondiente
+            event.currentTarget.classList.add('active');
+            
+            // Detener animaciones al cambiar de sección
+            stopAllAnimations();
+        }
+        
+        // Detener todas las animaciones
+        function stopAllAnimations() {
+            if (mruAnimation) cancelAnimationFrame(mruAnimation);
+            if (mruvAnimation) cancelAnimationFrame(mruvAnimation);
+            if (mcuAnimation) clearInterval(mcuAnimation);
+            if (mcuvAnimation) clearInterval(mcuvAnimation);
+        }
+        
+        // Inicializar marcadores de carretera
+        function initializeRoadMarkers() {
+            // Para MRU
+            const mruArea = document.getElementById('mru-animation-area');
+            const mruMarkers = document.getElementById('mru-road-markers');
+            
+            if (mruArea && mruMarkers) {
+                const width = mruArea.offsetWidth;
+                // Limpiar marcadores existentes
+                mruMarkers.innerHTML = '';
+                
+                // Crear marcadores cada 40px
+                for (let i = 0; i < width; i += 40) {
+                    const marker = document.createElement('div');
+                    marker.className = 'road-marker';
+                    marker.style.left = `${i}px`;
+                    mruMarkers.appendChild(marker);
+                }
+            }
+            
+            // Para MRUV
+            const mruvArea = document.getElementById('mruv-animation-area');
+            const mruvMarkers = document.getElementById('mruv-road-markers');
+            
+            if (mruvArea && mruvMarkers) {
+                const width = mruvArea.offsetWidth;
+                // Limpiar marcadores existentes
+                mruvMarkers.innerHTML = '';
+                
+                // Crear marcadores cada 40px
+                for (let i = 0; i < width; i += 40) {
+                    const marker = document.createElement('div');
+                    marker.className = 'road-marker';
+                    marker.style.left = `${i}px`;
+                    mruvMarkers.appendChild(marker);
+                }
+            }
+        }
+        
+        // ==================== MRU ====================
+        function calculateMRU() {
+            // Obtener valores de entrada
+            const v = parseFloat(document.getElementById('v_mru').value);
+            const d = parseFloat(document.getElementById('d_mru').value);
+            const t = parseFloat(document.getElementById('t_mru').value);
+            
+            // Contar cuántos valores se han ingresado
+            const values = [v, d, t];
+            const enteredValues = values.filter(val => !isNaN(val) && val !== '');
+            
+            // Verificar que se hayan ingresado exactamente 2 valores
+            if (enteredValues.length !== 2) {
+                alert("Por favor, ingresa exactamente 2 valores para calcular el tercero.");
+                return;
+            }
+            
+            let calcV = v, calcD = d, calcT = t;
+            
+            // Calcular la variable faltante
+            if (isNaN(v) || v === '') {
+                // Calcular v = d / t
+                calcV = d / t;
+                document.getElementById('v_mru').value = calcV.toFixed(2);
+            } else if (isNaN(d) || d === '') {
+                // Calcular d = v * t
+                calcD = v * t;
+                document.getElementById('d_mru').value = calcD.toFixed(2);
+            } else if (isNaN(t) || t === '') {
+                // Calcular t = d / v
+                calcT = d / v;
+                document.getElementById('t_mru').value = calcT.toFixed(2);
+            }
+            
+            // Mostrar resultados
+            document.getElementById('res_v_mru').textContent = calcV.toFixed(2);
+            document.getElementById('res_d_mru').textContent = calcD.toFixed(2);
+            document.getElementById('res_t_mru').textContent = calcT.toFixed(2);
+            document.getElementById('res_state_mru').textContent = calcV > 0 ? "En Movimiento" : "En Reposo";
+            
+            // Actualizar gráfico
+            updateMRUChart(calcV, calcD, calcT);
+        }
+        
+        function animateMRU() {
+            // Obtener valores
+            const v = parseFloat(document.getElementById('v_mru').value) || 5;
+            const t = parseFloat(document.getElementById('t_mru').value) || 10;
+            
+            // Configurar animación
+            const car = document.getElementById('obj_mru');
+            const area = document.getElementById('mru-animation-area');
+            const maxWidth = area.offsetWidth - 80; // Restar ancho del carro
+            const animationTime = t * 1000;
+            
+            // Detener animación previa si existe
+            if (mruAnimation) cancelAnimationFrame(mruAnimation);
+            
+            // Iniciar animación
+            let startTime = null;
+            function step(timestamp) {
+                if (!startTime) startTime = timestamp;
+                const elapsed = timestamp - startTime;
+                const progress = Math.min(elapsed / animationTime, 1);
+                
+                // Calcular posición actual
+                const currentPos = 30 + progress * maxWidth;
+                car.style.left = currentPos + 'px';
+                
+                // Calcular distancia actual
+                const currentDist = v * (progress * t);
+                
+                // Actualizar coordenadas en tiempo real
+                document.getElementById('pos_current_mru').textContent = currentDist.toFixed(2) + " m";
+                document.getElementById('vel_current_mru').textContent = v.toFixed(2) + " m/s";
+                
+                if (progress < 1) {
+                    mruAnimation = requestAnimationFrame(step);
+                } else {
+                    document.getElementById('res_state_mru').textContent = "Completado";
+                }
+            }
+            
+            mruAnimation = requestAnimationFrame(step);
+        }
+        
+        function clearMRU() {
+            document.getElementById('v_mru').value = '';
+            document.getElementById('d_mru').value = '';
+            document.getElementById('t_mru').value = '';
+            
+            document.getElementById('res_v_mru').textContent = '0.00';
+            document.getElementById('res_d_mru').textContent = '0.00';
+            document.getElementById('res_t_mru').textContent = '0.00';
+            document.getElementById('res_state_mru').textContent = '-';
+            
+            // Detener animación
+            if (mruAnimation) cancelAnimationFrame(mruAnimation);
+            
+            // Reiniciar posición del carro
+            document.getElementById('obj_mru').style.left = '30px';
+            
+            // Limpiar coordenadas
+            document.getElementById('pos_current_mru').textContent = '0 m';
+            document.getElementById('vel_current_mru').textContent = '0 m/s';
+            
+            // Limpiar gráfico
+            if (mruChart) {
+                mruChart.destroy();
+                mruChart = null;
+            }
+        }
+        
+        // ==================== MRUV ====================
+        function calculateMRUV() {
+            // Obtener valores de entrada
+            const v0 = parseFloat(document.getElementById('v0_mruv').value);
+            const v = parseFloat(document.getElementById('v_mruv').value);
+            const a = parseFloat(document.getElementById('a_mruv').value);
+            const t = parseFloat(document.getElementById('t_mruv').value);
+            const d = parseFloat(document.getElementById('d_mruv').value);
+            
+            // Contar cuántos valores se han ingresado
+            const values = [v0, v, a, t, d];
+            const enteredValues = values.filter(val => !isNaN(val) && val !== '');
+            
+            // Verificar que se hayan ingresado al menos 3 valores
+            if (enteredValues.length < 3) {
+                alert("Por favor, ingresa al menos 3 valores para calcular los demás.");
+                return;
+            }
+            
+            let calcV0 = v0, calcV = v, calcA = a, calcT = t, calcD = d;
+            
+            // Intentar calcular variables faltantes
+            // Caso 1: Tenemos v0, a, t
+            if (!isNaN(v0) && !isNaN(a) && !isNaN(t)) {
+                calcV = v0 + a * t;
+                calcD = v0 * t + 0.5 * a * t * t;
+            }
+            // Caso 2: Tenemos v0, v, a
+            else if (!isNaN(v0) && !isNaN(v) && !isNaN(a)) {
+                calcT = (v - v0) / a;
+                calcD = (v*v - v0*v0) / (2*a);
+            }
+            // Caso 3: Tenemos v0, v, t
+            else if (!isNaN(v0) && !isNaN(v) && !isNaN(t)) {
+                calcA = (v - v0) / t;
+                calcD = (v0 + v) / 2 * t;
+            }
+            // Caso 4: Tenemos v0, a, d
+            else if (!isNaN(v0) && !isNaN(a) && !isNaN(d)) {
+                calcV = Math.sqrt(v0*v0 + 2*a*d);
+                calcT = (calcV - v0) / a;
+            }
+            // Caso 5: Tenemos v, a, t
+            else if (!isNaN(v) && !isNaN(a) && !isNaN(t)) {
+                calcV0 = v - a * t;
+                calcD = calcV0 * t + 0.5 * a * t * t;
+            }
+            // Caso 6: Tenemos v0, v, d
+            else if (!isNaN(v0) && !isNaN(v) && !isNaN(d)) {
+                calcA = (v*v - v0*v0) / (2*d);
+                calcT = (v - v0) / calcA;
+            }
+            
+            // Actualizar campos de entrada
+            if (isNaN(v0) || v0 === '') document.getElementById('v0_mruv').value = calcV0.toFixed(2);
+            if (isNaN(v) || v === '') document.getElementById('v_mruv').value = calcV.toFixed(2);
+            if (isNaN(a) || a === '') document.getElementById('a_mruv').value = calcA.toFixed(2);
+            if (isNaN(t) || t === '') document.getElementById('t_mruv').value = calcT.toFixed(2);
+            if (isNaN(d) || d === '') document.getElementById('d_mruv').value = calcD.toFixed(2);
+            
+            // Mostrar resultados
+            document.getElementById('res_v0_mruv').textContent = calcV0.toFixed(2);
+            document.getElementById('res_v_mruv').textContent = calcV.toFixed(2);
+            document.getElementById('res_a_mruv').textContent = calcA.toFixed(2);
+            document.getElementById('res_t_mruv').textContent = calcT.toFixed(2);
+            document.getElementById('res_d_mruv').textContent = calcD.toFixed(2);
+            
+            // Actualizar gráfico
+            updateMRUVChart(calcV0, calcV, calcA, calcT, calcD);
+        }
+        
+        function animateMRUV() {
+            // Obtener valores
+            const v0 = parseFloat(document.getElementById('v0_mruv').value) || 0;
+            const a = parseFloat(document.getElementById('a_mruv').value) || 2;
+            const t = parseFloat(document.getElementById('t_mruv').value) || 10;
+            
+            // Configurar animación
+            const rocket = document.getElementById('obj_mruv');
+            const area = document.getElementById('mruv-animation-area');
+            const maxWidth = area.offsetWidth - 50; // Restar ancho del cohete
+            const animationTime = t * 1000;
+            
+            // Calcular distancia máxima
+            const maxDist = v0 * t + 0.5 * a * t * t;
+            
+            // Detener animación previa si existe
+            if (mruvAnimation) cancelAnimationFrame(mruvAnimation);
+            
+            // Iniciar animación
+            let startTime = null;
+            function step(timestamp) {
+                if (!startTime) startTime = timestamp;
+                const elapsed = timestamp - startTime;
+                const progress = Math.min(elapsed / animationTime, 1);
+                
+                // Calcular tiempo actual
+                const currentTime = progress * t;
+                
+                // Calcular distancia actual
+                const currentDist = v0 * currentTime + 0.5 * a * currentTime * currentTime;
+                
+                // Calcular posición en pantalla
+                const currentPos = 30 + (currentDist / maxDist) * maxWidth;
+                rocket.style.left = currentPos + 'px';
+                
+                // Calcular velocidad actual
+                const currentV = v0 + a * currentTime;
+                
+                // Actualizar coordenadas en tiempo real
+                document.getElementById('pos_current_mruv').textContent = currentDist.toFixed(2) + " m";
+                document.getElementById('vel_current_mruv').textContent = currentV.toFixed(2) + " m/s";
+                document.getElementById('acc_current_mruv').textContent = a.toFixed(2) + " m/s²";
+                
+                if (progress < 1) {
+                    mruvAnimation = requestAnimationFrame(step);
+                }
+            }
+            
+            mruvAnimation = requestAnimationFrame(step);
+        }
+        
+        function clearMRUV() {
+            document.getElementById('v0_mruv').value = '';
+            document.getElementById('v_mruv').value = '';
+            document.getElementById('a_mruv').value = '';
+            document.getElementById('t_mruv').value = '';
+            document.getElementById('d_mruv').value = '';
+            
+            document.getElementById('res_v0_mruv').textContent = '0.00';
+            document.getElementById('res_v_mruv').textContent = '0.00';
+            document.getElementById('res_a_mruv').textContent = '0.00';
+            document.getElementById('res_t_mruv').textContent = '0.00';
+            document.getElementById('res_d_mruv').textContent = '0.00';
+            
+            // Detener animación
+            if (mruvAnimation) cancelAnimationFrame(mruvAnimation);
+            
+            // Reiniciar posición del cohete
+            document.getElementById('obj_mruv').style.left = '30px';
+            
+            // Limpiar coordenadas
+            document.getElementById('pos_current_mruv').textContent = '0 m';
+            document.getElementById('vel_current_mruv').textContent = '0 m/s';
+            document.getElementById('acc_current_mruv').textContent = '0 m/s²';
+            
+            // Limpiar gráfico
+            if (mruvChart) {
+                mruvChart.destroy();
+                mruvChart = null;
+            }
+        }
+        
+        // ==================== MCU ====================
+        function calculateMCU() {
+            // Obtener valores de entrada
+            const w = parseFloat(document.getElementById('w_mcu').value);
+            const t = parseFloat(document.getElementById('t_mcu').value);
+            const f = parseFloat(document.getElementById('f_mcu').value);
+            
+            // Contar cuántos valores se han ingresado
+            const values = [w, t, f];
+            const enteredValues = values.filter(val => !isNaN(val) && val !== '');
+            
+            // Verificar que se hayan ingresado al menos 2 valores
+            if (enteredValues.length < 2) {
+                alert("Por favor, ingresa al menos 2 valores para calcular el tercero.");
+                return;
+            }
+            
+            let calcW = w, calcT = t, calcF = f;
+            
+            // Calcular variables faltantes
+            if (!isNaN(w) && !isNaN(f)) {
+                // ω = 2πf, T = 1/f
+                calcT = 1 / f;
+            } else if (!isNaN(w) && !isNaN(t)) {
+                // ω = 2π/T, f = 1/T
+                calcF = w / (2 * Math.PI);
+            } else if (!isNaN(t) && !isNaN(f)) {
+                // T = 1/f, ω = 2πf
+                calcW = 2 * Math.PI * f;
+            }
+            
+            // Actualizar campos de entrada
+            if (isNaN(w) || w === '') document.getElementById('w_mcu').value = calcW.toFixed(2);
+            if (isNaN(t) || t === '') document.getElementById('t_mcu').value = calcT.toFixed(2);
+            if (isNaN(f) || f === '') document.getElementById('f_mcu').value = calcF.toFixed(2);
+            
+            // Mostrar resultados
+            document.getElementById('res_w_mcu').textContent = calcW.toFixed(2);
+            document.getElementById('res_t_mcu').textContent = calcT.toFixed(2);
+            document.getElementById('res_f_mcu').textContent = calcF.toFixed(2);
+            
+            // Actualizar gráfico
+            updateMCUChart(calcW, calcT, calcF);
+        }
+        
+        function animateMCU() {
+            // Obtener valores
+            const w = parseFloat(document.getElementById('w_mcu').value) || 2;
+            
+            // Configurar animación
+            const planet = document.getElementById('p_mcu');
+            const radius = 100; // Radio de la órbita
+            const centerX = 125; // Centro X del área circular
+            const centerY = 125; // Centro Y del área circular
+            
+            // Detener animación previa si existe
+            if (mcuAnimation) clearInterval(mcuAnimation);
+            
+            // Iniciar animación
+            let angle = 0;
+            mcuAnimation = setInterval(() => {
+                angle += w * 0.05;
+                
+                // Calcular nueva posición
+                const x = centerX + radius * Math.cos(angle);
+                const y = centerY + radius * Math.sin(angle);
+                
+                // Actualizar posición del planeta
+                planet.style.transform = `translate(${x - 125}px, ${y - 125}px)`;
+                
+                // Actualizar coordenadas en tiempo real
+                document.getElementById('angle_current_mcu').textContent = angle.toFixed(2) + " rad";
+                document.getElementById('vel_current_mcu').textContent = w.toFixed(2) + " rad/s";
+                document.getElementById('pos_current_mcu').textContent = `(${(x-125).toFixed(1)}, ${(125-y).toFixed(1)})`;
+            }, 50);
+        }
+        
+        function clearMCU() {
+            document.getElementById('w_mcu').value = '';
+            document.getElementById('t_mcu').value = '';
+            document.getElementById('f_mcu').value = '';
+            
+            document.getElementById('res_w_mcu').textContent = '0.00';
+            document.getElementById('res_t_mcu').textContent = '0.00';
+            document.getElementById('res_f_mcu').textContent = '0.00';
+            
+            // Detener animación
+            if (mcuAnimation) clearInterval(mcuAnimation);
+            
+            // Reiniciar posición del planeta
+            document.getElementById('p_mcu').style.transform = 'translate(-50%, -50%)';
+            
+            // Limpiar coordenadas
+            document.getElementById('angle_current_mcu').textContent = '0 rad';
+            document.getElementById('vel_current_mcu').textContent = '0 rad/s';
+            document.getElementById('pos_current_mcu').textContent = '(0,0)';
+            
+            // Limpiar gráfico
+            if (mcuChart) {
+                mcuChart.destroy();
+                mcuChart = null;
+            }
+        }
+        
+        // ==================== MCUV ====================
+        function calculateMCUV() {
+            // Obtener valores de entrada
+            const w0 = parseFloat(document.getElementById('w0_mcuv').value);
+            const w = parseFloat(document.getElementById('w_mcuv').value);
+            const a = parseFloat(document.getElementById('a_mcuv').value);
+            const t = parseFloat(document.getElementById('t_mcuv').value);
+            
+            // Contar cuántos valores se han ingresado
+            const values = [w0, w, a, t];
+            const enteredValues = values.filter(val => !isNaN(val) && val !== '');
+            
+            // Verificar que se hayan ingresado al menos 3 valores
+            if (enteredValues.length < 3) {
+                alert("Por favor, ingresa al menos 3 valores para calcular el cuarto.");
+                return;
+            }
+            
+            let calcW0 = w0, calcW = w, calcA = a, calcT = t;
+            
+            // Calcular variable faltante
+            if (isNaN(w0) || w0 === '') {
+                // ω₀ = ω - α·t
+                calcW0 = w - a * t;
+                document.getElementById('w0_mcuv').value = calcW0.toFixed(2);
+            } else if (isNaN(w) || w === '') {
+                // ω = ω₀ + α·t
+                calcW = w0 + a * t;
+                document.getElementById('w_mcuv').value = calcW.toFixed(2);
+            } else if (isNaN(a) || a === '') {
+                // α = (ω - ω₀) / t
+                calcA = (w - w0) / t;
+                document.getElementById('a_mcuv').value = calcA.toFixed(2);
+            } else if (isNaN(t) || t === '') {
+                // t = (ω - ω₀) / α
+                calcT = (w - w0) / a;
+                document.getElementById('t_mcuv').value = calcT.toFixed(2);
+            }
+            
+            // Mostrar resultados
+            document.getElementById('res_w0_mcuv').textContent = calcW0.toFixed(2);
+            document.getElementById('res_w_mcuv').textContent = calcW.toFixed(2);
+            document.getElementById('res_a_mcuv').textContent = calcA.toFixed(2);
+            document.getElementById('res_t_mcuv').textContent = calcT.toFixed(2);
+            
+            // Actualizar gráfico
+            updateMCUVChart(calcW0, calcW, calcA, calcT);
+        }
+        
+        function animateMCUV() {
+            // Obtener valores
+            const w0 = parseFloat(document.getElementById('w0_mcuv').value) || 0;
+            const a = parseFloat(document.getElementById('a_mcuv').value) || 1;
+            const t = parseFloat(document.getElementById('t_mcuv').value) || 10;
+            
+            // Configurar animación
+            const satellite = document.getElementById('p_mcuv');
+            const radius = 100; // Radio de la órbita
+            const centerX = 125; // Centro X del área circular
+            const centerY = 125; // Centro Y del área circular
+            
+            // Detener animación previa si existe
+            if (mcuvAnimation) clearInterval(mcuvAnimation);
+            
+            // Iniciar animación
+            let currentTime = 0;
+            mcuvAnimation = setInterval(() => {
+                currentTime += 0.05;
+                
+                // Calcular velocidad angular actual
+                const currentW = w0 + a * currentTime;
+                
+                // Calcular ángulo
+                const angle = w0 * currentTime + 0.5 * a * currentTime * currentTime;
+                
+                // Calcular nueva posición
+                const x = centerX + radius * Math.cos(angle);
+                const y = centerY + radius * Math.sin(angle);
+                
+                // Actualizar posición del satélite
+                satellite.style.transform = `translate(${x - 125}px, ${y - 125}px)`;
+                
+                // Actualizar coordenadas en tiempo real
+                document.getElementById('angle_current_mcuv').textContent = angle.toFixed(2) + " rad";
+                document.getElementById('vel_current_mcuv').textContent = currentW.toFixed(2) + " rad/s";
+                document.getElementById('acc_current_mcuv').textContent = a.toFixed(2) + " rad/s²";
+                
+                // Detener animación después del tiempo especificado
+                if (currentTime >= t) {
+                    clearInterval(mcuvAnimation);
+                }
+            }, 50);
+        }
+        
+        function clearMCUV() {
+            document.getElementById('w0_mcuv').value = '';
+            document.getElementById('w_mcuv').value = '';
+            document.getElementById('a_mcuv').value = '';
+            document.getElementById('t_mcuv').value = '';
+            
+            document.getElementById('res_w0_mcuv').textContent = '0.00';
+            document.getElementById('res_w_mcuv').textContent = '0.00';
+            document.getElementById('res_a_mcuv').textContent = '0.00';
+            document.getElementById('res_t_mcuv').textContent = '0.00';
+            
+            // Detener animación
+            if (mcuvAnimation) clearInterval(mcuvAnimation);
+            
+            // Reiniciar posición del satélite
+            document.getElementById('p_mcuv').style.transform = 'translate(-50%, -50%)';
+            
+            // Limpiar coordenadas
+            document.getElementById('angle_current_mcuv').textContent = '0 rad';
+            document.getElementById('vel_current_mcuv').textContent = '0 rad/s';
+            document.getElementById('acc_current_mcuv').textContent = '0 rad/s²';
+            
+            // Limpiar gráfico
+            if (mcuvChart) {
+                mcuvChart.destroy();
+                mcuvChart = null;
+            }
+        }
+        
+        // ==================== GRÁFICOS ====================
+        
+        function updateMRUChart(v, d, t) {
+            const ctx = document.getElementById('mruChart').getContext('2d');
+            
+            // Destruir gráfico anterior si existe
+            if (mruChart) {
+                mruChart.destroy();
+            }
+            
+            // Crear datos para el gráfico
+            const timeData = [];
+            const distanceData = [];
+            const velocityData = [];
+            
+            // Generar 15 puntos de datos
+            const steps = 15;
+            for (let i = 0; i <= steps; i++) {
+                const currentTime = (i / steps) * t;
+                timeData.push(currentTime.toFixed(1));
+                distanceData.push(v * currentTime);
+                velocityData.push(v);
+            }
+            
+            mruChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: timeData,
+                    datasets: [
+                        {
+                            label: 'Distancia (m)',
+                            data: distanceData,
+                            borderColor: '#2563eb',
+                            backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0
+                        },
+                        {
+                            label: 'Velocidad (m/s)',
+                            data: velocityData,
+                            borderColor: '#059669',
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            tension: 0
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Tiempo (s)'
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Distancia (m) / Velocidad (m/s)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        }
+                    }
+                }
+            });
+        }
+        
+        function updateMRUVChart(v0, v, a, t, d) {
+            const ctx = document.getElementById('mruvChart').getContext('2d');
+            
+            // Destruir gráfico anterior si existe
+            if (mruvChart) {
+                mruvChart.destroy();
+            }
+            
+            // Crear datos para el gráfico
+            const timeData = [];
+            const distanceData = [];
+            const velocityData = [];
+            const accelerationData = [];
+            
+            // Generar 15 puntos de datos
+            const steps = 15;
+            for (let i = 0; i <= steps; i++) {
+                const currentTime = (i / steps) * t;
+                timeData.push(currentTime.toFixed(1));
+                distanceData.push(v0 * currentTime + 0.5 * a * currentTime * currentTime);
+                velocityData.push(v0 + a * currentTime);
+                accelerationData.push(a);
+            }
+            
+            mruvChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: timeData,
+                    datasets: [
+                        {
+                            label: 'Distancia (m)',
+                            data: distanceData,
+                            borderColor: '#2563eb',
+                            backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Velocidad (m/s)',
+                            data: velocityData,
+                            borderColor: '#059669',
+                            borderWidth: 2,
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Aceleración (m/s²)',
+                            data: accelerationData,
+                            borderColor: '#f59e0b',
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            tension: 0
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Tiempo (s)'
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Distancia (m) / Velocidad (m/s) / Aceleración (m/s²)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        }
+                    }
+                }
+            });
+        }
+        
+        function updateMCUChart(w, T, f) {
+            const ctx = document.getElementById('mcuChart').getContext('2d');
+            
+            // Destruir gráfico anterior si existe
+            if (mcuChart) {
+                mcuChart.destroy();
+            }
+            
+            // Crear datos para el gráfico
+            const timeData = [];
+            const angleData = [];
+            const angularVelocityData = [];
+            
+            // Generar datos para dos períodos
+            const totalTime = T * 2 || 10;
+            const steps = 20;
+            for (let i = 0; i <= steps; i++) {
+                const currentTime = (i / steps) * totalTime;
+                timeData.push(currentTime.toFixed(1));
+                angleData.push(w * currentTime);
+                angularVelocityData.push(w);
+            }
+            
+            mcuChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: timeData,
+                    datasets: [
+                        {
+                            label: 'Ángulo (rad)',
+                            data: angleData,
+                            borderColor: '#2563eb',
+                            backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0
+                        },
+                        {
+                            label: 'Velocidad angular (rad/s)',
+                            data: angularVelocityData,
+                            borderColor: '#059669',
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            tension: 0
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Tiempo (s)'
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Ángulo (rad) / Velocidad angular (rad/s)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        }
+                    }
+                }
+            });
+        }
+        
+        function updateMCUVChart(w0, w, a, t) {
+            const ctx = document.getElementById('mcuvChart').getContext('2d');
+            
+            // Destruir gráfico anterior si existe
+            if (mcuvChart) {
+                mcuvChart.destroy();
+            }
+            
+            // Crear datos para el gráfico
+            const timeData = [];
+            const angleData = [];
+            const angularVelocityData = [];
+            const angularAccelerationData = [];
+            
+            // Generar 15 puntos de datos
+            const steps = 15;
+            for (let i = 0; i <= steps; i++) {
+                const currentTime = (i / steps) * t;
+                timeData.push(currentTime.toFixed(1));
+                angularVelocityData.push(w0 + a * currentTime);
+                angleData.push(w0 * currentTime + 0.5 * a * currentTime * currentTime);
+                angularAccelerationData.push(a);
+            }
+            
+            mcuvChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: timeData,
+                    datasets: [
+                        {
+                            label: 'Ángulo (rad)',
+                            data: angleData,
+                            borderColor: '#2563eb',
+                            backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Velocidad angular (rad/s)',
+                            data: angularVelocityData,
+                            borderColor: '#059669',
+                            borderWidth: 2,
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Aceleración angular (rad/s²)',
+                            data: angularAccelerationData,
+                            borderColor: '#f59e0b',
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            tension: 0
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Tiempo (s)'
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Ángulo (rad) / Velocidad angular (rad/s) / Aceleración angular (rad/s²)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Función para reiniciar todo
+        function resetAll() {
+            clearMRU();
+            clearMRUV();
+            clearMCU();
+            clearMCUV();
+            showSection('mru');
+        }
+        
+        // Inicialización
+        document.addEventListener('DOMContentLoaded', function() {
+            // Inicializar marcadores de carretera
+            initializeRoadMarkers();
+            
+            // Valores de ejemplo para demostración
+            document.getElementById('v_mru').value = '5';
+            document.getElementById('t_mru').value = '10';
+            
+            document.getElementById('v0_mruv').value = '0';
+            document.getElementById('a_mruv').value = '2';
+            document.getElementById('t_mruv').value = '8';
+            
+            document.getElementById('w_mcu').value = '3.14';
+            document.getElementById('t_mcu').value = '2';
+            
+            document.getElementById('w0_mcuv').value = '0';
+            document.getElementById('a_mcuv').value = '1';
+            document.getElementById('t_mcuv').value = '10';
+            
+            // Calcular automáticamente los valores iniciales
+            setTimeout(() => {
+                calculateMRU();
+                calculateMRUV();
+                calculateMCU();
+                calculateMCUV();
+            }, 100);
+            
+            // Recalcular marcadores cuando cambie el tamaño de la ventana
+            window.addEventListener('resize', initializeRoadMarkers);
+        });
+    </script>
+</body>
+</html>
